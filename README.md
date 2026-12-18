@@ -1,0 +1,56 @@
+# Модуль 4.2 `India` — личные и групповые чаты (`TOP Workspace`)
+
+Папка учебного проекта команды **India** по практике ПМ.01 («Разработка модулей программного обеспечения для компьютерных систем», Академия ТОП, специальность `09.02.07`).
+
+> **Текущий этап:** `18.12.2026` — готовы материалы Дня 1 (`16.12`), КТ №1 (`17.12` — финальная ER-диаграмма, SQL-схема и `seed`) и Дня 3 (`18.12` — компилируемый каркас WPF-модуля `India.ChatModule` с 0 ошибок и 0 предупреждений).
+
+---
+
+## Состав команды `India`
+* **Иванов Кирилл Константинович** (`9/3-РПО-24/2`) — личный рабочий трек в Битрикс24 и разработка модуля чатов.
+* **Госсен Александр Сергеевич** (`9/3-РПО-24/2`)
+* **Мустафаев Максим Арифович** (`9/3-РПО-24/2`)
+
+*(В Битрикс24 отчётность и задачи ведутся в группе `India` в режиме обычных задач на Александра Феоктистова.)*
+
+---
+
+## Материалы за 16.12.2026 (Старт)
+
+| Задача Б24 | Что сделано | Файлы |
+|---|---|---|
+| **`#721`** | Декомпозиция ТЗ модуля `4.2`, карта межкомандных зависимостей `Echo ↔ India` и личный план разработки на `16–25.12.2026` | [`docs/01_TZ_DECOMPOSITION_AND_PLAN.md`](./docs/01_TZ_DECOMPOSITION_AND_PLAN.md) |
+| **`#723`** | Проектирование автономной схемы БД (`Chats`, `ChatMembers`, `Messages`, `MessageReadStatuses`), ER-модель и входной контракт пользователя (`Echo ↔ India`) | [`docs/02_DB_SCHEMA_AND_ECHO_CONTRACT.md`](./docs/02_DB_SCHEMA_AND_ECHO_CONTRACT.md), [`contracts/ChatContracts.cs`](./contracts/ChatContracts.cs) |
+| **`#725`** | Архитектура WPF-модуля (`UserControl` + слои данных/сервисов), черновые SQL-шаблоны таблиц и запросов, регламент работы в Битрикс24 и Git | [`docs/03_WPF_ARCHITECTURE.md`](./docs/03_WPF_ARCHITECTURE.md), [`sql/00_draft_schema_mssql.sql`](./sql/00_draft_schema_mssql.sql), [`sql/01_draft_queries.sql`](./sql/01_draft_queries.sql), [`docs/04_BITRIX24_AND_GIT_REGULATIONS.md`](./docs/04_BITRIX24_AND_GIT_REGULATIONS.md) |
+
+---
+
+## Материалы за 17.12.2026 (КТ №1 — Структура данных и БД)
+| Артефакт | Описание | Файл |
+|---|---|---|
+| Финальная ER-диаграмма и описание таблиц | Полное описание `Chats`, `ChatMembers`, `Messages`, `MessageReadStatuses`, индексов и ограничений | [`docs/05_ER_DIAGRAM_AND_TABLES.md`](./docs/05_ER_DIAGRAM_AND_TABLES.md) |
+| Идемпотентный SQL-скрипт создания схемы | Создание таблиц с `PK/FK/CHECK` и безопасной заглушкой `dbo.Users` (только если нет таблицы `Echo`) | [`sql/02_create_schema_final.sql`](./sql/02_create_schema_final.sql) |
+| Тестовые данные (`seed`) | 3 пользователя, 3 типа чатов (`Direct`, `Team`, `Corporate`), переписка, статусы прочтения + проверочные `SELECT` | [`sql/03_seed_test_data.sql`](./sql/03_seed_test_data.sql) |
+
+---
+
+## Материалы за 18.12.2026 (Каркас WPF и слой доступа к данным)
+* Проект: [`src/India.ChatModule/India.ChatModule.csproj`](./src/India.ChatModule/India.ChatModule.csproj) (`.NET 10`, WPF, **0 ошибок / 0 предупреждений**).
+* Слои:
+  * `Contracts` — подключён общий контракт [`contracts/ChatContracts.cs`](./contracts/ChatContracts.cs).
+  * `Services` — `DatabaseOptions.cs`, `IChatRepository.cs`, `InMemoryChatRepository.cs` (автономный стенд с данными, совпадающими с `03_seed_test_data.sql`), `ChatService.cs` (валидация ввода, проверка прав и обработка ошибок БД).
+  * `ViewModels` — `RelayCommand.cs`, `ChatViewModel.cs` (`INotifyPropertyChanged`, список чатов, лента сообщений, отправка, отметка прочтения, статус/ошибки).
+  * `Views` — `ChatModuleControl.xaml/.cs` (`UserControl` для встраивания в общий клиент `TOP Workspace`) + автономный хост `MainWindow.xaml/.cs`.
+
+### Сборка и запуск
+```powershell
+dotnet build "src\India.ChatModule\India.ChatModule.csproj" --configuration Release
+dotnet run --project "src\India.ChatModule\India.ChatModule.csproj"
+```
+
+---
+
+## Что нужно уточнить / доделать дальше
+1. Согласовать с командой **`Echo`** (`9/3-РПО-24/1`) тип первичного ключа `UserId`, точное имя таблицы `Users` и строку/способ подключения к центральной БД.
+2. Запустить `sql/02_create_schema_final.sql` и `sql/03_seed_test_data.sql` на реальной БД / LocalDB и сохранить скриншоты выполнения для КТ №1.
+3. Получить недостающий лист методички (продолжение раздела `4.2` о групповых чатах).

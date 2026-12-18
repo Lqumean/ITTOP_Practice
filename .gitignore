@@ -1,0 +1,10 @@
+# Сборка и временные файлы .NET / IDE
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.db
+*.log
+appsettings.Local.json
+appsettings.Development.json
