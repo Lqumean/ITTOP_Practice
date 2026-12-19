@@ -16,9 +16,9 @@ public partial class MainWindow : Window
         var chatService = new ChatService(repository);
         var currentUser = new CurrentUserContext(1, "k.ivanov", "Иванов Кирилл", true);
 
-        var viewModel = new ChatViewModel(chatService, currentUser);
+        var viewModel = new ChatViewModel(chatService, userDirectory, currentUser);
         ChatControl.DataContext = viewModel;
 
-        Loaded += async (_, _) => await viewModel.LoadChatsAsync();
+        Loaded += async (_, _) => await viewModel.InitializeAsync();
     }
 }
