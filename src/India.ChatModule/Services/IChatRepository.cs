@@ -24,6 +24,10 @@ public interface IChatRepository
 
     Task<bool> ChatExistsAsync(int chatId, CancellationToken ct = default);
 
+    Task<IReadOnlyList<ChatMemberDto>> GetChatMembersAsync(int chatId, CancellationToken ct = default);
+
+    Task<ChatMemberDto?> AddChatMemberAsync(int chatId, int userId, ChatMemberRole role = ChatMemberRole.Member, CancellationToken ct = default);
+
     Task<IReadOnlyList<ChatMessageDto>> GetMessagesAsync(int chatId, int currentUserId, CancellationToken ct = default);
 
     Task<ChatMessageDto> AddMessageAsync(int chatId, int senderUserId, string content, CancellationToken ct = default);

@@ -177,6 +177,53 @@ public sealed class InMemoryChatRepository : IChatRepository
         }
     }
 
+    public async Task<IReadOnlyList<ChatMemberDto>> GetChatMembersAsync(int chatId, CancellationToken ct = default)
+    {
+        var users = (await _userDirectory.GetActiveUsersAsync(ct)).ToDictionary(u => u.UserId, u => u.DisplayName);
+        lock (_sync)
+        {
+            return _members
+                .Where(m => m.ChatId == chatId)
+                .OrderByDescending(m => m.Role)
+                .ThenBy(m => m.JoinedAtUtc)
+                .Select(m => new ChatMemberDto(
+                    m.ChatId,
+                    m.UserId,
+                    users.GetValueOrDefault(m.UserId, $"Пользователь #{m.UserId}"),
+                    m.Role,
+                    m.JoinedAtUtc))
+                .ToList();
+        }
+    }
+
+    public async Task<ChatMemberDto?> AddChatMemberAsync(
+        int chatId,
+        int userId,
+        ChatMemberRole role = ChatMemberRole.Member,
+        CancellationToken ct = default)
+    {
+        var users = (await _userDirectory.GetActiveUsersAsync(ct)).ToDictionary(u => u.UserId, u => u.DisplayName);
+        lock (_sync)
+        {
+            var chat = _chats.FirstOrDefault(c => c.ChatId == chatId);
+            if (chat is null || chat.ChatType == ChatType.Direct)
+                return null;
+
+            if (_members.Any(m => m.ChatId == chatId && m.UserId == userId))
+                return null;
+
+            var member = new MemberEntity(chatId, userId, role, DateTime.UtcNow);
+            _members.Add(member);
+
+            return new ChatMemberDto(
+                member.ChatId,
+                member.UserId,
+                users.GetValueOrDefault(userId, $"Пользователь #{userId}"),
+                member.Role,
+                member.JoinedAtUtc);
+        }
+    }
+
     public async Task<IReadOnlyList<ChatMessageDto>> GetMessagesAsync(int chatId, int currentUserId, CancellationToken ct = default)
     {
         var users = (await _userDirectory.GetActiveUsersAsync(ct)).ToDictionary(u => u.UserId, u => u.DisplayName);

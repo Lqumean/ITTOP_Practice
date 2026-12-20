@@ -9,7 +9,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="320"/>
             <ColumnDefinition Width="12"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
@@ -18,8 +18,9 @@
         <Border Grid.Row="0" Grid.ColumnSpan="3" Background="#FFFFFF" CornerRadius="8" Padding="12" Margin="0,0,0,10" BorderBrush="#E1E5EE" BorderThickness="1">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="Текущий пользователь:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#475569" FontSize="12"/>
-                    <ComboBox Width="170"
+                    <CheckBox Content="Автообновление" IsChecked="{Binding IsAutoRefreshEnabled}" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="#475569"/>
+                    <TextBlock Text="Пользователь:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#475569" FontSize="12"/>
+                    <ComboBox Width="160"
                               ItemsSource="{Binding AvailableUsers}"
                               SelectedItem="{Binding SelectedCurrentUser}"
                               DisplayMemberPath="DisplayName"
@@ -27,16 +28,22 @@
                     <Button Content="Обновить" Padding="12,5" Command="{Binding RefreshCommand}"/>
                 </StackPanel>
                 <StackPanel>
-                    <TextBlock Text="TOP Workspace — Модуль чатов (India 4.2)" FontSize="15" FontWeight="SemiBold" Foreground="#1E293B"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="TOP Workspace — Модуль чатов (India 4.2)" FontSize="15" FontWeight="SemiBold" Foreground="#1E293B"/>
+                        <Border Background="#DBEAFE" CornerRadius="8" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding TotalUnreadDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="#1D4ED8"/>
+                        </Border>
+                    </StackPanel>
                     <TextBlock Text="{Binding CurrentUserDisplay, StringFormat='Вы вошли как: {0}'}" FontSize="12" Foreground="#64748B"/>
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <!-- Левая колонка: создание личного чата + список чатов -->
+        <!-- Левая колонка: создание личного/группового чата + список чатов -->
         <Border Grid.Row="1" Grid.Column="0" Background="#FFFFFF" CornerRadius="8" BorderBrush="#E1E5EE" BorderThickness="1" Padding="8">
             <Grid>
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
@@ -57,7 +64,23 @@
                     </Grid>
                 </StackPanel>
 
-                <ListBox Grid.Row="1" ItemsSource="{Binding Chats}" SelectedItem="{Binding SelectedChat}" BorderThickness="0" HorizontalContentAlignment="Stretch">
+                <Border Grid.Row="1" Background="#F8FAFC" CornerRadius="6" Padding="8" Margin="0,0,0,8" BorderBrush="#E2E8F0" BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock Text="Создать групповой чат" FontSize="12" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4"/>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="110"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <ComboBox Grid.Column="0" ItemsSource="{Binding GroupChatTypes}" SelectedItem="{Binding NewGroupType}"/>
+                            <TextBox Grid.Column="2" Text="{Binding NewGroupTitle, UpdateSourceTrigger=PropertyChanged}" Padding="6,3"/>
+                        </Grid>
+                        <Button Content="Создать чат" Padding="10,4" Command="{Binding CreateGroupChatCommand}"/>
+                    </StackPanel>
+                </Border>
+
+                <ListBox Grid.Row="2" ItemsSource="{Binding Chats}" SelectedItem="{Binding SelectedChat}" BorderThickness="0" HorizontalContentAlignment="Stretch">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Border Padding="8,6" Margin="0,2" CornerRadius="6" Background="#F8FAFC">
@@ -78,21 +101,52 @@
             </Grid>
         </Border>
 
-        <!-- Лента и ввод -->
+        <!-- Лента, участники и ввод -->
         <Border Grid.Row="1" Grid.Column="2" Background="#FFFFFF" CornerRadius="8" BorderBrush="#E1E5EE" BorderThickness="1" Padding="10">
             <Grid>
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                <DockPanel Grid.Row="0" Margin="0,0,0,6">
                     <TextBlock DockPanel.Dock="Right" Text="{Binding SelectedChat.ChatType}" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
                     <TextBlock Text="{Binding SelectedChat.Title, TargetNullValue='Выберите чат'}" FontSize="14" FontWeight="SemiBold" Foreground="#0F172A"/>
                 </DockPanel>
 
-                <ListBox Grid.Row="1" ItemsSource="{Binding Messages}" BorderThickness="0" Margin="0,0,0,8" HorizontalContentAlignment="Stretch">
+                <!-- Панель участников группового чата -->
+                <Border Grid.Row="1" Background="#F8FAFC" CornerRadius="6" Padding="6,4" Margin="0,0,0,8" BorderBrush="#E2E8F0" BorderThickness="1">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <ComboBox Width="150"
+                                      ItemsSource="{Binding CandidateMembers}"
+                                      SelectedItem="{Binding SelectedCandidateMember}"
+                                      DisplayMemberPath="DisplayName"
+                                      Margin="0,0,6,0"
+                                      IsEnabled="{Binding IsGroupChatSelected}"/>
+                            <Button Content="+ Участник" Padding="8,2" Command="{Binding AddMemberCommand}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Участники: " FontSize="11" FontWeight="SemiBold" Foreground="#475569"/>
+                            <ItemsControl ItemsSource="{Binding Members}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding DisplayName, StringFormat='{}{0} · '}" FontSize="11" Foreground="#334155"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <ListBox Grid.Row="2" ItemsSource="{Binding Messages}" BorderThickness="0" Margin="0,0,0,8" HorizontalContentAlignment="Stretch">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Border Background="#F1F5F9" CornerRadius="6" Padding="8" Margin="0,3">
@@ -108,14 +162,25 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <Grid Grid.Row="2">
+                <Grid Grid.Row="3">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="8"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBox Grid.Column="0" Text="{Binding DraftMessage, UpdateSourceTrigger=PropertyChanged}" Padding="8,6" VerticalContentAlignment="Center"/>
-                    <Button Grid.Column="2" Content="Отправить" Padding="16,6" Command="{Binding SendMessageCommand}"/>
+                    <TextBox Grid.Column="0"
+                             Text="{Binding DraftMessage, UpdateSourceTrigger=PropertyChanged}"
+                             Padding="8,6"
+                             VerticalContentAlignment="Center"
+                             KeyDown="MessageBox_OnKeyDown"/>
+                    <TextBlock Grid.Column="2"
+                               Text="{Binding DraftCharCountDisplay}"
+                               VerticalAlignment="Center"
+                               FontSize="11"
+                               Foreground="#64748B"/>
+                    <Button Grid.Column="4" Content="Отправить" Padding="16,6" Command="{Binding SendMessageCommand}"/>
                 </Grid>
             </Grid>
         </Border>

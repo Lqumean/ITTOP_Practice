@@ -212,4 +212,76 @@ public sealed class ChatService : IChatService
                 $"Не удалось обновить статус прочтения: {ex.Message}");
         }
     }
+
+    public async Task<ChatOperationResult<IReadOnlyList<ChatMemberDto>>> GetChatMembersAsync(
+        int currentUserId,
+        int chatId,
+        CancellationToken ct = default)
+    {
+        if (chatId <= 0 || currentUserId <= 0)
+            return ChatOperationResult<IReadOnlyList<ChatMemberDto>>.Fail(
+                ChatOperationStatus.ValidationError,
+                "Некорректный идентификатор чата или пользователя.");
+
+        try
+        {
+            if (!await _repository.ChatExistsAsync(chatId, ct))
+                return ChatOperationResult<IReadOnlyList<ChatMemberDto>>.Fail(
+                    ChatOperationStatus.NotFound,
+                    "Чат не найден.");
+
+            if (!await _repository.IsChatMemberAsync(chatId, currentUserId, ct))
+                return ChatOperationResult<IReadOnlyList<ChatMemberDto>>.Fail(
+                    ChatOperationStatus.AccessDenied,
+                    "Нет доступа к списку участников этого чата.");
+
+            var members = await _repository.GetChatMembersAsync(chatId, ct);
+            return ChatOperationResult<IReadOnlyList<ChatMemberDto>>.Success(members);
+        }
+        catch (Exception ex)
+        {
+            return ChatOperationResult<IReadOnlyList<ChatMemberDto>>.Fail(
+                ChatOperationStatus.DatabaseUnavailable,
+                $"Не удалось загрузить участников чата: {ex.Message}");
+        }
+    }
+
+    public async Task<ChatOperationResult<ChatMemberDto>> AddChatMemberAsync(
+        int currentUserId,
+        int chatId,
+        int targetUserId,
+        CancellationToken ct = default)
+    {
+        if (chatId <= 0 || currentUserId <= 0 || targetUserId <= 0)
+            return ChatOperationResult<ChatMemberDto>.Fail(
+                ChatOperationStatus.ValidationError,
+                "Некорректные идентификаторы чата или пользователя.");
+
+        try
+        {
+            if (!await _repository.ChatExistsAsync(chatId, ct))
+                return ChatOperationResult<ChatMemberDto>.Fail(
+                    ChatOperationStatus.NotFound,
+                    "Чат не найден.");
+
+            if (!await _repository.IsChatMemberAsync(chatId, currentUserId, ct))
+                return ChatOperationResult<ChatMemberDto>.Fail(
+                    ChatOperationStatus.AccessDenied,
+                    "Вы не являетесь участником этого чата.");
+
+            var added = await _repository.AddChatMemberAsync(chatId, targetUserId, ChatMemberRole.Member, ct);
+            if (added is null)
+                return ChatOperationResult<ChatMemberDto>.Fail(
+                    ChatOperationStatus.ValidationError,
+                    "Невозможно добавить пользователя (личный чат или уже состоит в чате).");
+
+            return ChatOperationResult<ChatMemberDto>.Success(added);
+        }
+        catch (Exception ex)
+        {
+            return ChatOperationResult<ChatMemberDto>.Fail(
+                ChatOperationStatus.DatabaseUnavailable,
+                $"Не удалось добавить участника: {ex.Message}");
+        }
+    }
 }
